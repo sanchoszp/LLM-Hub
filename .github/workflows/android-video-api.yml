@@ -30,7 +30,13 @@ jobs:
         run: |
           SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
-          "$SDKMGR" --install "ndk;29.0.13113456" "cmake;3.31.6" "platforms;android-37"
+          "$SDKMGR" --install "ndk;29.0.13113456" "cmake;3.31.6"
+          "$SDKMGR" --channel=3 --install "platforms;android-37" || true
+          if [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
+            "$SDKMGR" --install "platforms;android-36"
+            sed -i 's/compileSdk = 37/compileSdk = 36/; s/targetSdk = 37/targetSdk = 36/' android/app/build.gradle.kts
+          fi
+          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
 
       - name: Make gradlew executable
         working-directory: android
