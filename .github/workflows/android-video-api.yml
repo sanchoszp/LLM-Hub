@@ -26,14 +26,11 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      - name: Set up Android SDK & NDK 29 + CMake 3.31.6
-        uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platforms;android-37
-            build-tools;36.0.0
-            ndk;29.0.13113456
-            cmake;3.31.6
+      - name: Install Android SDK, NDK 29 & CMake 3.31.6
+        run: |
+          SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+          "$SDKMGR" --install "ndk;29.0.13113456" "cmake;3.31.6" "platforms;android-37"
 
       - name: Make gradlew executable
         working-directory: android
