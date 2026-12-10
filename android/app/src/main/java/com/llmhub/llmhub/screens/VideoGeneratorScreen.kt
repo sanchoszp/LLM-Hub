@@ -41,6 +41,8 @@ import com.llmhub.llmhub.imagegen.BoundedBitmapDecoder
 import com.llmhub.llmhub.R
 import com.llmhub.llmhub.videogen.VideoGenBackend
 import com.llmhub.llmhub.videogen.VideoGenEngine
+import com.llmhub.llmhub.videogen.LocalVideoApiServer
+import com.llmhub.llmhub.service.VideoApiForegroundService
 import com.llmhub.llmhub.videogen.VideoGenProgress
 import com.llmhub.llmhub.viewmodels.VideoGeneratorViewModel
 import kotlinx.coroutines.launch
@@ -63,6 +65,7 @@ fun VideoGeneratorScreen(
     val loadedBackend by viewModel.loadedBackend.collectAsState()
     val progress by viewModel.progress.collectAsState()
     var showModelSheet by remember { mutableStateOf(false) }
+    val apiRunning by LocalVideoApiServer.isRunning.collectAsState()
 
     // Image pickers (image-to-video): the start image, the end image and new keyframes.
     // Software ARGB bitmaps so the native engine can read the pixels.
@@ -127,6 +130,28 @@ fun VideoGeneratorScreen(
                     )
                 },
                 actions = {
+                    TextButton(
+                        onClick = {
+                            if (apiRunning) {
+                                VideoApiForegroundService.stop(context)
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("LAN Video API stopped")
+                                }
+                            } else {
+                                VideoApiForegroundService.start(context)
+                                val url = "http://${LocalVideoApiServer.localLanIp()}:${LocalVideoApiServer.DEFAULT_PORT}"
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("LAN Video API: $url")
+                                }
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = if (apiRunning) "API ON" else "API",
+                            color = if (apiRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     IconButton(onClick = { showModelSheet = true }) {
                         Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.feature_settings_title))
                     }
